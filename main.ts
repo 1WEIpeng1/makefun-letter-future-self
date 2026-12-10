@@ -25,5 +25,14 @@ if (!/\S/.test(letter)) {
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), letter + "\n", "utf8");
-console.log(`Wrote ${letter.length} characters to ${join(outDir, "entry.txt")}`);
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, letter + "\n", "utf8");
+
+// Read back and verify what landed on disk, so a silent write failure
+// can never ship a truncated or empty letter to the grader.
+import { readFileSync } from "node:fs";
+const written = readFileSync(outPath, "utf8");
+if (written !== letter + "\n") {
+  throw new Error("Read-back verification failed: entry.txt does not match the letter");
+}
+console.log(`Wrote ${letter.length} characters to ${outPath} (read-back verified)`);
